@@ -17,6 +17,8 @@ The recipe is `compose.yaml`. Settings you may change are listed in `.env.exampl
 
 `config/` holds the admin password. Leave it out of git.
 
+Docker is installed from the [main README](../README.md). Start here after `docker --version` works.
+
 ## This laptop so far
 
 Done:
@@ -26,7 +28,6 @@ Done:
 
 Not done yet:
 
-- Docker is not installed.
 - The container has not been started.
 - The admin user and the Shows library are not created.
 - The Android app is not connected.
@@ -47,17 +48,7 @@ mv "/home/rayaan/Downloads/Game of Thrones 2011 S01-S08 1080p HMAX WEB-DL EAC3 A
 
 Inside the container that folder is `/media/tv`.
 
-## 2. Install Docker
-
-```bash
-sudo apt update
-sudo apt install -y docker.io docker-compose-v2
-sudo usermod -aG docker "$USER"
-```
-
-`usermod` applies to new logins. `sg` runs the next command with the docker group immediately.
-
-## 3. Start Jellyfin
+## 2. Start Jellyfin
 
 From this folder:
 
@@ -75,7 +66,7 @@ Optional hardware acceleration on this IdeaPad (Intel UHD). Leave it out on a ma
       - /dev/dri:/dev/dri
 ```
 
-## 4. Create the library
+## 3. Create the library
 
 On this laptop open `http://127.0.0.1:8096`.
 
@@ -83,7 +74,7 @@ On this laptop open `http://127.0.0.1:8096`.
 2. Add a library of type **Shows**.
 3. Folder: `/media/tv`.
 
-## 5. Android
+## 4. Android
 
 Install **Jellyfin** from the Play Store. Add a server:
 
@@ -97,13 +88,13 @@ The phone and the laptop have to be on the same Wi-Fi. Find the address with:
 hostname -I
 ```
 
-Sign in with the admin user from step 4.
+Sign in with the admin user from step 3.
 
 Playback away from home is a later Tailscale step. It uses this same server and still does not open a port on the router.
 
 ## Run the same folder on another machine
 
-1. Install Docker and the Compose plugin.
+1. Install Docker from the [main README](../README.md).
 2. Copy this repo.
 3. Put the media on that machine and set `MEDIA_PATH` in `.env` if it is not `/home/rayaan/movies`.
 4. From this folder, run `docker compose up -d`.
