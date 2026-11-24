@@ -14,7 +14,7 @@ On this laptop:
 
 - Ubuntu, user `rayaan` (uid `1000`)
 - GitHub CLI logged in as `rayaankhan` for this repo
-- Docker Engine 29.1.3 and Compose 2.40.3 are installed. User `rayaan` is not in the `docker` group yet.
+- Docker Engine 29.1.3 and Compose 2.40.3 are installed. User `rayaan` is in the `docker` group. An already-open terminal still needs `sg docker -c "..."` until you log out and back in.
 - Media disk path `/home/rayaan/movies`
 
 ## Steps on this laptop
@@ -32,20 +32,22 @@ sudo apt update
 sudo apt install -y docker.io docker-compose-v2
 ```
 
-Do this now. Let your user run Docker. This needs your password:
+Your user was added to the `docker` group with:
 
 ```bash
 sudo usermod -aG docker "$USER"
 ```
 
-`usermod` applies to new logins. `sg` runs one command with the docker group immediately. Start Jellyfin with the block in [`jellyfin/README.md`](jellyfin/README.md) under "Start Jellyfin":
+That is already done on this laptop. Open terminals from before that command do not see the new group. `sg docker -c "..."` uses it immediately. After you log out and back in, plain `docker` works in a new terminal.
+
+Do this now. Start Jellyfin, then create the library. The detail is in [`jellyfin/README.md`](jellyfin/README.md):
 
 ```bash
 cd /home/rayaan/Downloads/Projects/homelab/jellyfin
 sg docker -c "docker compose up -d"
 ```
 
-Then open `http://127.0.0.1:8096`, create the admin user, and add the Shows library at `/media/tv`. The Android steps are in that same file.
+Then open `http://127.0.0.1:8096`, create the admin user, and add a Shows library at `/media/tv`.
 
 ## On another machine
 
