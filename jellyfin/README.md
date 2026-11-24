@@ -1,0 +1,126 @@
+# Jellyfin
+
+Streams the shows and films on this machine to a browser, the TV, or the Android app. The container can read the media folder only. It cannot see the rest of the SSD.
+
+The recipe is `compose.yaml`. Settings you may change are listed in `.env.example`. On this laptop the defaults in `compose.yaml` are already correct, so a `.env` file is optional.
+
+## Where things are
+
+| Path | In git | What it is |
+|---|---|---|
+| `compose.yaml` | Yes | How to start Jellyfin |
+| `.env.example` | Yes | User id, media path, timezone |
+| `.env` | No | Local overrides, only if you create them |
+| `config/` | No | Admin account, libraries, watched status. Created on first start |
+| `cache/` | No | Artwork and transcode files |
+| `/home/rayaan/movies` | No | The shows and films |
+
+`config/` holds the admin password. Leave it out of git.
+
+## This laptop so far
+
+Done:
+
+- Show moved to `/home/rayaan/movies/tv/Game of Thrones (2011)/`, seasons `S01`–`S08`, about 70 GB.
+- Compose file pinned to `jellyfin/jellyfin:12.4`.
+
+Not done yet:
+
+- Docker is not installed.
+- The container has not been started.
+- The admin user and the Shows library are not created.
+- The Android app is not connected.
+
+## 1. Media folder
+
+Jellyfin expects this layout. The move is a rename when the destination is on the same disk.
+
+```bash
+mkdir -p "/home/rayaan/movies/tv/Game of Thrones (2011)"
+mv "/home/rayaan/Downloads/Game of Thrones 2011 S01-S08 1080p HMAX WEB-DL EAC3 Atmos 10-BIT H265"/* \
+  "/home/rayaan/movies/tv/Game of Thrones (2011)/"
+```
+
+```text
+/home/rayaan/movies/tv/Game of Thrones (2011)/S01/Game of Thrones_S01E01_....mkv
+```
+
+Inside the container that folder is `/media/tv`.
+
+## 2. Install Docker
+
+```bash
+sudo apt update
+sudo apt install -y docker.io docker-compose-v2
+sudo usermod -aG docker "$USER"
+```
+
+`usermod` applies to new logins. `sg` runs the next command with the docker group immediately.
+
+## 3. Start Jellyfin
+
+From this folder:
+
+```bash
+cd /home/rayaan/Downloads/Projects/homelab/jellyfin
+sg docker -c "docker compose up -d"
+```
+
+The server listens on port `8096`. Port `7359/udp` is only so the phone app can notice the server on Wi-Fi. Do not forward either port on the router.
+
+Optional hardware acceleration on this IdeaPad (Intel UHD). Leave it out on a machine that has no `/dev/dri`.
+
+```yaml
+    devices:
+      - /dev/dri:/dev/dri
+```
+
+## 4. Create the library
+
+On this laptop open `http://127.0.0.1:8096`.
+
+1. Create the admin user.
+2. Add a library of type **Shows**.
+3. Folder: `/media/tv`.
+
+## 5. Android
+
+Install **Jellyfin** from the Play Store. Add a server:
+
+```text
+http://<laptop-lan-ip>:8096
+```
+
+The phone and the laptop have to be on the same Wi-Fi. Find the address with:
+
+```bash
+hostname -I
+```
+
+Sign in with the admin user from step 4.
+
+Playback away from home is a later Tailscale step. It uses this same server and still does not open a port on the router.
+
+## Run the same folder on another machine
+
+1. Install Docker and the Compose plugin.
+2. Copy this repo.
+3. Put the media on that machine and set `MEDIA_PATH` in `.env` if it is not `/home/rayaan/movies`.
+4. From this folder, run `docker compose up -d`.
+5. Open port 8096 on that machine's LAN and create the admin user again.
+
+Copy `config/` too only when the new machine should keep the same accounts and watch history. Stop the container before copying it.
+
+The image tag `12.4` exists for this laptop (amd64) and for a Raspberry Pi (arm64). Change the tag in `compose.yaml` when you want a newer Jellyfin, and copy `config/` somewhere safe before that upgrade.
+
+## Values
+
+| Value | Meaning on this laptop |
+|---|---|
+| `jellyfin/jellyfin:12.4` | Official Jellyfin image. Same tag on amd64 and arm64. |
+| `8096:8096/tcp` | Web page and Android app. |
+| `7359:7359/udp` | Home-network discovery. |
+| `user: 1000:1000` | Linux user `rayaan`. |
+| `/home/rayaan/movies` mounted at `/media`, read-only | Library path inside Jellyfin is `/media/tv`. |
+| `TZ=Asia/Kolkata` | Clock, UTC+5:30. |
+| `restart: unless-stopped` | Starts again after a reboot unless you stopped it. |
