@@ -28,7 +28,6 @@ Done:
 
 Not done yet:
 
-- The container has not been started.
 - The admin user and the Shows library are not created.
 - The Android app is not connected.
 
@@ -57,7 +56,11 @@ cd /home/rayaan/Downloads/Projects/homelab/jellyfin
 sg docker -c "docker compose up -d"
 ```
 
-The server listens on port `8096`. Port `7359/udp` is only so the phone app can notice the server on Wi-Fi. Do not forward either port on the router.
+That command also runs a one-shot container named `prepare`. Docker creates a missing `config/` or `cache/` as `root`. Jellyfin runs as your user and cannot write those folders, so `prepare` gives them to `JELLYFIN_UID` and exits before the server starts. The same `docker compose up -d` does this again on a new machine. You do not run `chown` yourself.
+
+Port `8096/tcp` is the website, the Android app, and video playback. On this laptop that is `http://127.0.0.1:8096`. A phone on the same Wi-Fi uses `http://<laptop-lan-ip>:8096`.
+
+Port `7359/udp` only announces the server on the home network, so the app can fill in that address for you. After that, sign-in and playback use `8096`. Typing the address yourself means the app never needs `7359`. Do not forward either port on the router.
 
 Optional hardware acceleration on this IdeaPad (Intel UHD). Leave it out on a machine that has no `/dev/dri`.
 
@@ -109,9 +112,10 @@ The image tag `12.4` exists for this laptop (amd64) and for a Raspberry Pi (arm6
 | Value | Meaning on this laptop |
 |---|---|
 | `jellyfin/jellyfin:12.4` | Official Jellyfin image. Same tag on amd64 and arm64. |
-| `8096:8096/tcp` | Web page and Android app. |
-| `7359:7359/udp` | Home-network discovery. |
-| `user: 1000:1000` | Linux user `rayaan`. |
+| `8096:8096/tcp` | Website, Android app, and video playback. |
+| `7359:7359/udp` | Home-network announcement so apps can find the server. Playback stays on `8096`. |
+| `prepare` | One-shot container. Gives `config/` and `cache/` to user `1000` before Jellyfin starts. |
+| `user: 1000:1000` | Linux user `rayaan`. The server runs as this user. |
 | `/home/rayaan/movies` mounted at `/media`, read-only | Library path inside Jellyfin is `/media/tv`. |
 | `TZ=Asia/Kolkata` | Clock, UTC+5:30. |
 | `restart: unless-stopped` | Starts again after a reboot unless you stopped it. |

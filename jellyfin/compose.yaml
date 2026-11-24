@@ -3,10 +3,27 @@
 # Docs: https://jellyfin.org/docs/general/installation/container/
 
 services:
+  # Docker creates a missing bind folder as root. This hands config and cache
+  # to JELLYFIN_UID, then exits. Jellyfin itself runs as that user.
+  prepare:
+    image: jellyfin/jellyfin:12.4
+    user: "0:0"
+    entrypoint: ["chown", "-R", "${JELLYFIN_UID:-1000}:${JELLYFIN_GID:-1000}", "/config", "/cache"]
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+    restart: "no"
+
   jellyfin:
     image: jellyfin/jellyfin:12.4
     container_name: jellyfin
+    depends_on:
+      prepare:
+        condition: service_completed_successfully
     user: "${JELLYFIN_UID:-1000}:${JELLYFIN_GID:-1000}"
+    # 8096/tcp is the website, the Android app, and video playback.
+    # 7359/udp only announces this server on the home network so an app can
+    # find it. Sign-in and playback still use 8096. Do not forward either port.
     ports:
       - "8096:8096/tcp"
       - "7359:7359/udp"
