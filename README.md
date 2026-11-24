@@ -14,7 +14,7 @@ On this laptop:
 
 - Ubuntu, user `rayaan` (uid `1000`)
 - GitHub CLI logged in as `rayaankhan` for this repo
-- Docker Engine and the Compose plugin (not installed yet)
+- Docker Engine 29.1.3 and Compose 2.40.3 are installed. User `rayaan` is not in the `docker` group yet.
 - Media disk path `/home/rayaan/movies`
 
 ## Steps on this laptop
@@ -25,24 +25,27 @@ Done:
 2. Jellyfin recipe in [`jellyfin/`](jellyfin/README.md)
 3. Show moved to `/home/rayaan/movies/tv/Game of Thrones (2011)/`
 
-Do this now. Install Docker. These commands need your password:
+Docker's packages are installed:
 
 ```bash
 sudo apt update
 sudo apt install -y docker.io docker-compose-v2
+```
+
+Do this now. Let your user run Docker. This needs your password:
+
+```bash
 sudo usermod -aG docker "$USER"
 ```
 
-`usermod` applies to new logins. The service READMEs use `sg docker -c "..."` so the same terminal can start a container without logging out.
-
-Check:
+`usermod` applies to new logins. `sg` runs one command with the docker group immediately. Start Jellyfin with the block in [`jellyfin/README.md`](jellyfin/README.md) under "Start Jellyfin":
 
 ```bash
-docker --version
-docker compose version
+cd /home/rayaan/Downloads/Projects/homelab/jellyfin
+sg docker -c "docker compose up -d"
 ```
 
-After Docker is installed, follow [`jellyfin/README.md`](jellyfin/README.md) from "Start Jellyfin": start the container, create the admin user, add the Shows library, then connect the Android app.
+Then open `http://127.0.0.1:8096`, create the admin user, and add the Shows library at `/media/tv`. The Android steps are in that same file.
 
 ## On another machine
 
