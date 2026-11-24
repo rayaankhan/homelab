@@ -1,0 +1,4 @@
+jellyfin/config/
+jellyfin/cache/
+jellyfin/.env
+.env

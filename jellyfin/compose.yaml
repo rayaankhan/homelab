@@ -1,0 +1,22 @@
+# Portable Jellyfin server.
+# Same file on this laptop and on a later Pi or mini PC.
+# Docs: https://jellyfin.org/docs/general/installation/container/
+
+services:
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    container_name: jellyfin
+    user: "${JELLYFIN_UID:-1000}:${JELLYFIN_GID:-1000}"
+    ports:
+      - "8096:8096/tcp"
+      - "7359:7359/udp"
+    volumes:
+      - ./config:/config
+      - ./cache:/cache
+      - type: bind
+        source: ${MEDIA_PATH:-/home/rayaan/movies}
+        target: /media
+        read_only: true
+    environment:
+      TZ: ${TZ:-Asia/Kolkata}
+    restart: unless-stopped
