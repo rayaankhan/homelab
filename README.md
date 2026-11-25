@@ -28,7 +28,7 @@ Done:
 3. Show moved to `/home/rayaan/movies/tv/Game of Thrones (2011)/`
 4. Shows and Movies libraries configured in Jellyfin
 5. Remote access working through Tailscale
-6. Remote movie downloads working through Termux, SSH, tmux, and aria2
+6. Remote movie downloads working through Termux, SSH, tmux, aria2, and Telegram `tdl`
 
 Docker's packages are installed:
 

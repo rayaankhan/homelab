@@ -10,6 +10,7 @@ The recipe is `compose.yaml`. Settings you may change are listed in `.env.exampl
 |---|---|---|
 | `compose.yaml` | Yes | How to start Jellyfin |
 | `download-movie.sh` | Yes | Download a magnet to staging, then move completed files into the Movies library |
+| `download-telegram-movie.sh` | Yes | Download a Telegram message attachment to staging, then move it into the Movies library |
 | `.env.example` | Yes | User id, media path, timezone |
 | `.env` | No | Local overrides, only if you create them |
 | `config/` | No | Admin account, libraries, watched status. Created on first start |
@@ -30,6 +31,7 @@ Done:
 - Android phone connected over the home Wi-Fi and over Tailscale on mobile data.
 - Tailscale installed on both devices and authenticated as `chrissgupta@gmail.com`.
 - Movies library added at `/media/movies`; remote downloads with aria2 and tmux are working.
+- Telegram downloads use `tdl` and the authenticated session stored outside git under `~/.tdl`.
 
 ## 1. Media folder
 
@@ -190,6 +192,36 @@ After aria2 succeeds, the script moves the torrent's own top-level file or folde
 
 If the download is interrupted or moving fails, the script prints the staging path and leaves the files there. It never moves a partial download into Jellyfin.
 
+## 8. Download a Telegram movie remotely
+
+[`tdl`](https://docs.iyear.me/tdl/) is a third-party Telegram CLI. It can download attachments from message links that the authenticated Telegram account is allowed to access. Only download content you are authorized to obtain.
+
+Install `tdl` once from a temporary directory so its extracted documentation does not land in this repo:
+
+```bash
+cd /tmp
+curl -sSL https://docs.iyear.me/tdl/install.sh | sudo bash
+```
+
+Run the script inside a persistent tmux session:
+
+```bash
+tmux new -A -s telegram
+cd /home/rayaan/Downloads/Projects/homelab/jellyfin
+./download-telegram-movie.sh
+```
+
+Paste a message link copied from Telegram, such as `https://t.me/channel/123`. The first run starts Telegram's code-based login if no local `tdl` session exists; later runs ask only for the URL. The Telegram session is stored under `~/.tdl` and must never be committed or shared.
+
+The script preserves Telegram's filename when one exists, otherwise it uses the message ID. It downloads to `~/Downloads/telegram`, refuses to overwrite an existing library item, and moves only successful downloads into `/home/rayaan/movies/movies`. Jellyfin then detects the new file through the same real-time monitoring used by the magnet script.
+
+Detach with `Ctrl+B`, then `D`. Reconnect with:
+
+```bash
+ssh rayaan@100.126.237.124
+tmux attach -t telegram
+```
+
 ## Run the same folder on another machine
 
 1. Install Docker from the [main README](../README.md).
@@ -213,5 +245,6 @@ The image tag `12.4` exists for this laptop (amd64) and for a Raspberry Pi (arm6
 | `user: 1000:1000` | Linux user `rayaan`. The server runs as this user. |
 | `/home/rayaan/movies` mounted at `/media`, read-only | Library path inside Jellyfin is `/media/tv`. |
 | `download-movie.sh` | Runs on the host, stages an aria2 download, then moves completed files into `/home/rayaan/movies/movies`. |
+| `download-telegram-movie.sh` | Uses the local `tdl` session to stage and move a Telegram attachment into the Movies library. |
 | `TZ=Asia/Kolkata` | Clock, UTC+5:30. |
 | `restart: unless-stopped` | Starts again after a reboot unless you stopped it. |
