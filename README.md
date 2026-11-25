@@ -8,6 +8,8 @@ Each service lives in its own folder with a Compose file, a settings example, an
 
 A new service is a new folder with `compose.yaml`, `.env.example`, and `README.md`. Shared machine setup stays here.
 
+Remote control of this desktop from an Android phone is in [`remote-access.md`](remote-access.md). That includes the screen, a shell, and using the phone as a mouse. The mouse works over Tailscale and does not work on the home Wi-Fi. Commands to ignore lid-close suspend are in that file too. They have not been tested. Tailscale setup is shared with Jellyfin and lives in [`jellyfin/README.md`](jellyfin/README.md#5-away-from-home-with-tailscale).
+
 ## Prerequisites
 
 On this laptop:

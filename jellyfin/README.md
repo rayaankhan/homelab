@@ -25,11 +25,9 @@ Done:
 
 - Show moved to `/home/rayaan/movies/tv/Game of Thrones (2011)/`, seasons `S01`–`S08`, about 70 GB.
 - Compose file pinned to `jellyfin/jellyfin:12.4`.
-
-Not done yet:
-
-- The admin user and the Shows library are not created.
-- The Android app is not connected.
+- Jellyfin started, admin account created, and Shows library added at `/media/tv`.
+- Android phone connected over the home Wi-Fi and over Tailscale on mobile data.
+- Tailscale installed on both devices and authenticated as `chrissgupta@gmail.com`.
 
 ## 1. Media folder
 
@@ -93,7 +91,64 @@ hostname -I
 
 Sign in with the admin user from step 3.
 
-Playback away from home is a later Tailscale step. It uses this same server and still does not open a port on the router.
+## 5. Away from home with Tailscale
+
+Tailscale runs on the laptop, while Jellyfin stays in Docker. It gives the laptop a private `100.x.x.x` address that only devices in the same Tailscale network can reach. The connection is encrypted, so Jellyfin can continue using HTTP inside the tunnel. Do not forward port `8096` on the router.
+
+Install Tailscale using its [official Linux installer](https://tailscale.com/kb/1031/install-linux):
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+```
+
+The second command prints a sign-in link. Open it and authenticate with the Google account `chrissgupta@gmail.com`, then check the connection and find this laptop's Tailscale address:
+
+```bash
+tailscale status
+tailscale ip -4
+```
+
+On the phone:
+
+1. Install **Tailscale** from the Play Store.
+2. Sign in with the same Google account, `chrissgupta@gmail.com`, and enable its VPN connection.
+3. In Jellyfin, add the server using the address printed by `tailscale ip -4`:
+
+```text
+http://100.x.x.x:8096
+```
+
+Turn off Wi-Fi temporarily to test it over mobile data. The laptop must remain powered on, the `jellyfin` container must be running, and Tailscale must be connected on both devices. No router changes are needed.
+
+## 6. Stop and start
+
+Run these commands from `/home/rayaan/Downloads/Projects/homelab/jellyfin`.
+
+Stop Jellyfin, then disconnect this laptop from Tailscale:
+
+```bash
+docker compose stop jellyfin
+sudo tailscale down
+```
+
+`docker compose stop jellyfin` stops the server without deleting its container, configuration, accounts, or watch history. `tailscale down` disconnects the laptop from the private network without uninstalling Tailscale.
+
+Start both again:
+
+```bash
+sudo tailscale up
+docker compose up -d
+```
+
+Check their state:
+
+```bash
+tailscale status
+docker compose ps
+```
+
+Jellyfin can run locally while Tailscale is down. In that state it remains available on the home Wi-Fi, but not through the `100.x.x.x` address from outside the home.
 
 ## Run the same folder on another machine
 
