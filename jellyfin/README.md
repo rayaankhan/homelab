@@ -9,6 +9,7 @@ The recipe is `compose.yaml`. Settings you may change are listed in `.env.exampl
 | Path | In git | What it is |
 |---|---|---|
 | `compose.yaml` | Yes | How to start Jellyfin |
+| `download-movie.sh` | Yes | Download a magnet to staging, then move completed files into the Movies library |
 | `.env.example` | Yes | User id, media path, timezone |
 | `.env` | No | Local overrides, only if you create them |
 | `config/` | No | Admin account, libraries, watched status. Created on first start |
@@ -28,6 +29,7 @@ Done:
 - Jellyfin started, admin account created, and Shows library added at `/media/tv`.
 - Android phone connected over the home Wi-Fi and over Tailscale on mobile data.
 - Tailscale installed on both devices and authenticated as `chrissgupta@gmail.com`.
+- Movies library added at `/media/movies`; remote downloads with aria2 and tmux are working.
 
 ## 1. Media folder
 
@@ -150,6 +152,44 @@ docker compose ps
 
 Jellyfin can run locally while Tailscale is down. In that state it remains available on the home Wi-Fi, but not through the `100.x.x.x` address from outside the home.
 
+## 7. Download a movie remotely
+
+Only use this workflow for content you are authorized to download. The script asks for a magnet URL, downloads into a staging folder, and moves completed files into `/home/rayaan/movies/movies`. Staging prevents Jellyfin from scanning a partial download.
+
+Install the laptop dependencies once:
+
+```bash
+sudo apt install -y aria2 tmux
+```
+
+In Termux on the phone, install SSH and connect to the laptop over Tailscale:
+
+```bash
+pkg install openssh
+ssh rayaan@100.126.237.124
+```
+
+Start or reattach a persistent terminal, then run the script:
+
+```bash
+tmux new -A -s movie
+cd /home/rayaan/Downloads/Projects/homelab/jellyfin
+./download-movie.sh
+```
+
+Paste the magnet URL at the prompt and press Enter. The URL is hidden while pasting. The script rejects empty or non-magnet input and refuses to overwrite an existing item in the Movies library.
+
+Detach without stopping the download by pressing `Ctrl+B`, releasing both keys, and then pressing `D`. Reconnect later with:
+
+```bash
+ssh rayaan@100.126.237.124
+tmux attach -t movie
+```
+
+After aria2 succeeds, the script moves the torrent's own top-level file or folder into the Movies library. Jellyfin has real-time monitoring enabled with a 60-second delay, so the new item should normally appear within one or two minutes. The fallback **Scan Media Library** task runs every 12 hours and can also be started manually from **Dashboard → Scheduled Tasks**.
+
+If the download is interrupted or moving fails, the script prints the staging path and leaves the files there. It never moves a partial download into Jellyfin.
+
 ## Run the same folder on another machine
 
 1. Install Docker from the [main README](../README.md).
@@ -172,5 +212,6 @@ The image tag `12.4` exists for this laptop (amd64) and for a Raspberry Pi (arm6
 | `prepare` | One-shot container. Gives `config/` and `cache/` to user `1000` before Jellyfin starts. |
 | `user: 1000:1000` | Linux user `rayaan`. The server runs as this user. |
 | `/home/rayaan/movies` mounted at `/media`, read-only | Library path inside Jellyfin is `/media/tv`. |
+| `download-movie.sh` | Runs on the host, stages an aria2 download, then moves completed files into `/home/rayaan/movies/movies`. |
 | `TZ=Asia/Kolkata` | Clock, UTC+5:30. |
 | `restart: unless-stopped` | Starts again after a reboot unless you stopped it. |

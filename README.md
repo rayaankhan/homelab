@@ -4,7 +4,7 @@ Each service lives in its own folder with a Compose file, a settings example, an
 
 | Folder | Service | What it does |
 |---|---|---|
-| [`jellyfin/`](jellyfin/README.md) | Jellyfin | Stream the local show library to the TV and phone on the home network |
+| [`jellyfin/`](jellyfin/README.md) | Jellyfin | Stream local shows and movies at home or remotely over Tailscale |
 
 A new service is a new folder with `compose.yaml`, `.env.example`, and `README.md`. Shared machine setup stays here.
 
@@ -16,7 +16,7 @@ On this laptop:
 
 - Ubuntu, user `rayaan` (uid `1000`)
 - GitHub CLI logged in as `rayaankhan` for this repo
-- Docker Engine 29.1.3 and Compose 2.40.3 are installed. User `rayaan` is in the `docker` group. An already-open terminal still needs `sg docker -c "..."` until you log out and back in.
+- Docker Engine 29.1.3 and Compose 2.40.3 are installed. User `rayaan` is in the `docker` group.
 - Media disk path `/home/rayaan/movies`
 
 ## Steps on this laptop
@@ -26,6 +26,9 @@ Done:
 1. Private repo: https://github.com/rayaankhan/homelab
 2. Jellyfin recipe in [`jellyfin/`](jellyfin/README.md)
 3. Show moved to `/home/rayaan/movies/tv/Game of Thrones (2011)/`
+4. Shows and Movies libraries configured in Jellyfin
+5. Remote access working through Tailscale
+6. Remote movie downloads working through Termux, SSH, tmux, and aria2
 
 Docker's packages are installed:
 
@@ -40,16 +43,16 @@ Your user was added to the `docker` group with:
 sudo usermod -aG docker "$USER"
 ```
 
-That is already done on this laptop. Open terminals from before that command do not see the new group. `sg docker -c "..."` uses it immediately. After you log out and back in, plain `docker` works in a new terminal.
+That is already done on this laptop. Group changes apply to new login sessions; plain `docker` now works for `rayaan`.
 
-Do this now. Start Jellyfin, then create the library. The detail is in [`jellyfin/README.md`](jellyfin/README.md):
+Jellyfin is configured. Start it from its folder:
 
 ```bash
 cd /home/rayaan/Downloads/Projects/homelab/jellyfin
-sg docker -c "docker compose up -d"
+docker compose up -d
 ```
 
-Then open `http://127.0.0.1:8096`, create the admin user, and add a Shows library at `/media/tv`.
+The full setup, start/stop commands, Tailscale access, and remote-download workflow are in [`jellyfin/README.md`](jellyfin/README.md).
 
 ## On another machine
 
