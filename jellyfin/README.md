@@ -10,6 +10,7 @@ The recipe is `compose.yaml`. Settings you may change are listed in `.env.exampl
 |---|---|---|
 | `compose.yaml` | Yes | How to start Jellyfin |
 | `download-movie.sh` | Yes | Download a magnet to staging, then move completed files into the Movies library |
+| `download-series.sh` | Yes | Download a series magnet to staging, then move completed folders/files into the TV library |
 | `download-telegram-movie.sh` | Yes | Download a Telegram message attachment to staging, then move it into the Movies library |
 | `.env.example` | Yes | User id, media path, timezone |
 | `.env` | No | Local overrides, only if you create them |
@@ -127,30 +128,69 @@ Turn off Wi-Fi temporarily to test it over mobile data. The laptop must remain p
 
 ## 6. Stop and start
 
-Run these commands from `/home/rayaan/Downloads/Projects/homelab/jellyfin`.
-
-Stop Jellyfin, then disconnect this laptop from Tailscale:
+Jellyfin can be stopped by itself:
 
 ```bash
+cd /home/rayaan/Downloads/Projects/homelab/jellyfin
 docker compose stop jellyfin
-sudo tailscale down
 ```
 
-`docker compose stop jellyfin` stops the server without deleting its container, configuration, accounts, or watch history. `tailscale down` disconnects the laptop from the private network without uninstalling Tailscale.
-
-Start both again:
+To stop all homelab and remote-access services in one shot, run this from a local terminal on the laptop. Do not run it over SSH or Tailscale: the command intentionally disconnects both.
 
 ```bash
+cd /home/rayaan/Downloads/Projects/homelab/jellyfin
+
+# Jellyfin: release 8096/tcp and 7359/udp.
+docker compose stop jellyfin
+
+# Close idle persistent download shells. Active downloads would be stopped.
+tmux kill-session -t movie 2>/dev/null || true
+tmux kill-session -t series 2>/dev/null || true
+tmux kill-session -t telegram 2>/dev/null || true
+
+# Old default Apache site: release port 80.
+sudo systemctl stop apache2
+
+# Phone mouse/keyboard integration: release port 1716.
+gnome-extensions disable gsconnect@andyholmes.github.io
+
+# Remote shell: stop both the service and its socket to release port 22.
+sudo systemctl stop ssh.service ssh.socket
+
+# Private network: disconnect and release Tailscale's listeners.
+sudo tailscale down
+sudo systemctl stop tailscaled
+```
+
+This stops services without uninstalling them or deleting Jellyfin configuration, accounts, watch history, media, or Tailscale identity. Apache is unrelated to Jellyfin; omit its line if an older local website still needs it.
+
+Start everything again in one shot:
+
+```bash
+sudo systemctl start tailscaled
 sudo tailscale up
+
+sudo systemctl start ssh.socket ssh.service
+gnome-extensions enable gsconnect@andyholmes.github.io
+sudo systemctl start apache2
+
+cd /home/rayaan/Downloads/Projects/homelab/jellyfin
 docker compose up -d
 ```
 
-Check their state:
+tmux sessions are not started by this block. The download workflows create or reattach them only when needed with `tmux new -A -s movie`, `tmux new -A -s series`, or `tmux new -A -s telegram`.
+
+Check the state and listening ports:
 
 ```bash
-tailscale status
 docker compose ps
+tailscale status
+tmux list-sessions 2>&1 || true
+systemctl is-active apache2 ssh tailscaled docker
+ss -lntup
 ```
+
+The expected project ports are `80` for Apache, `22` for SSH, `1716` for GSConnect, `7359` and `8096` for Jellyfin, and `41641` for Tailscale. Ports such as `53`, `631`, `5353`, and `3702` belong to normal Ubuntu DNS, printing, browser, and file-discovery services.
 
 Jellyfin can run locally while Tailscale is down. In that state it remains available on the home Wi-Fi, but not through the `100.x.x.x` address from outside the home.
 
@@ -192,7 +232,37 @@ After aria2 succeeds, the script moves the torrent's own top-level file or folde
 
 If the download is interrupted or moving fails, the script prints the staging path and leaves the files there. It never moves a partial download into Jellyfin.
 
-## 8. Download a Telegram movie remotely
+## 8. Download a series remotely
+
+The series script also asks only for a magnet URL. It stages the complete torrent and then moves the torrent's own top-level folder or files into `/home/rayaan/movies/tv`.
+
+Run it in a separate persistent tmux session:
+
+```bash
+tmux new -A -s series
+cd /home/rayaan/Downloads/Projects/homelab/jellyfin
+./download-series.sh
+```
+
+Paste the series magnet URL and press Enter. The link is hidden while pasting. Detach without stopping the download with `Ctrl+B`, then `D`, and reconnect later with:
+
+```bash
+ssh rayaan@100.126.237.124
+tmux attach -t series
+```
+
+For reliable Jellyfin matching, prefer torrents that contain a show folder and season folders, for example:
+
+```text
+Show Name (2024)/
+└── S01/
+    ├── Show Name - S01E01.mkv
+    └── Show Name - S01E02.mkv
+```
+
+The script preserves the torrent's names and structure, refuses to overwrite an existing TV library item, and never moves a partial download. Jellyfin should detect the completed series within one or two minutes.
+
+## 9. Download a Telegram movie remotely
 
 [`tdl`](https://docs.iyear.me/tdl/) is a third-party Telegram CLI. It can download attachments from message links that the authenticated Telegram account is allowed to access. Only download content you are authorized to obtain.
 
@@ -245,6 +315,7 @@ The image tag `12.4` exists for this laptop (amd64) and for a Raspberry Pi (arm6
 | `user: 1000:1000` | Linux user `rayaan`. The server runs as this user. |
 | `/home/rayaan/movies` mounted at `/media`, read-only | Library path inside Jellyfin is `/media/tv`. |
 | `download-movie.sh` | Runs on the host, stages an aria2 download, then moves completed files into `/home/rayaan/movies/movies`. |
+| `download-series.sh` | Runs on the host, stages an aria2 download, then moves completed folders/files into `/home/rayaan/movies/tv`. |
 | `download-telegram-movie.sh` | Uses the local `tdl` session to stage and move a Telegram attachment into the Movies library. |
 | `TZ=Asia/Kolkata` | Clock, UTC+5:30. |
 | `restart: unless-stopped` | Starts again after a reboot unless you stopped it. |
